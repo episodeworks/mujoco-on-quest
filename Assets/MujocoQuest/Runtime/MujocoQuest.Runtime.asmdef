@@ -1,0 +1,14 @@
+{
+    "name": "MujocoQuest.Runtime",
+    "rootNamespace": "MujocoQuest",
+    "references": ["Unity.InputSystem", "Unity.XR.Interaction.Toolkit", "Mujoco.Runtime"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
