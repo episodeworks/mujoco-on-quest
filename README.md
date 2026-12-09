@@ -1,5 +1,33 @@
 # mujoco-unity-quest
 
+## What this repo is for
+
+MuJoCo's official release ships a Unity plug-in, but no Android library. As-is, MuJoCo can't run on Meta Quest.
+
+This repo is a starter Unity project that fills that gap. It contains:
+
+- MuJoCo 4.1.0 native libraries: `libmujoco.so` for Quest (Android arm64, built with NDK r27c, 16 KB page aligned, all 351 exports the plug-in needs present) and `mujoco.dylib` for the macOS Editor
+- The official MuJoCo Unity plug-in `org.mujoco`, pinned to tag 4.1.0
+- A falling-box sample scene and EditMode/PlayMode tests
+- Quest build settings (IL2CPP, ARM64 only), the APK build command, and the Android library build script
+
+Its Android application ID is `com.episodeworks.mujocoquest`, so installing it on a Quest does not replace the welding app (`com.episodeworks.episodeweld`).
+
+The goal is a starting point for a standalone Quest VR app, with no PC connected, that runs MuJoCo physics in the headset. It is not limited to welding; it can be reused for other VR simulations, such as robot manipulation.
+
+### Status: what has actually been verified
+
+Verified:
+
+- This repo: the Android library build, and the export and 16 KB alignment checks on both the rebuilt and committed `libmujoco.so` (GitHub CI).
+- This repo: both GitHub CI jobs pass on `main`.
+- Source project episode-weld (PR #8): the Unity Editor EditMode and PlayMode tests passed, and a Quest APK was built.
+
+Not yet verified:
+
+- This repo: the Unity tests and the APK build have not been run here.
+- A real Meta Quest: nobody has run it on a headset yet, so loading `libmujoco.so` on the device is unconfirmed.
+
 A minimal Unity 6 + [MuJoCo](https://mujoco.readthedocs.io/en/4.1.0/unity.html) project that runs MuJoCo natively on Meta Quest (Android arm64), with no PC in the loop. It ships one sample scene, `Assets/Scenes/MujocoSmoke.unity`: a MuJoCo ground plane and a free-joint box dropped from 0.5 m. Use it as the starting point for Quest projects that need MuJoCo physics inside Unity.
 
 The MuJoCo pieces come from episode-weld `main` at `a75bbaffb07413ef95b31c74496d67cae19abff7` (PR #8). No welding code is included.
