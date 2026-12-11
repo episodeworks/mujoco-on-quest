@@ -10,6 +10,7 @@ Verified:
 
 - Unity 6000.3.30f1 batchmode on macOS: EditMode **2 passed, 0 failed**; PlayMode **4 passed, 0 failed**. The Python sample also ran all four operations against a separate headless Editor.
 - The Quest ARM64 IL2CPP build succeeded: `Builds/mujoco-unity-quest.apk`, **42,146,698 bytes**. `unzip -l` listed `lib/arm64-v8a/libmujoco.so`. `MujocoQuest.QuestInput.Editor` was absent from player compilation and the APK's IL2CPP metadata.
+- Both GitHub PR jobs passed: **LFS, Unity metadata and package pins** and **MuJoCo 4.1.0 Android native ABI**.
 
 Not verified:
 
