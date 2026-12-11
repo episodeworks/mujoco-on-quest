@@ -2,35 +2,22 @@
 
 ## What this repo is for
 
-MuJoCo's official release ships a Unity plug-in, but no Android library. As-is, MuJoCo can't run on Meta Quest.
-
-This repo is a starter Unity project that fills that gap. It contains:
-
-- MuJoCo 4.1.0 native libraries: `libmujoco.so` for Quest (Android arm64, built with NDK r27c, 16 KB page aligned, all 351 exports the plug-in needs present) and `mujoco.dylib` for the macOS Editor
-- The official MuJoCo Unity plug-in `org.mujoco`, pinned to tag 4.1.0
-- A falling-box sample scene and EditMode/PlayMode tests
-- Quest build settings (IL2CPP, ARM64 only), the APK build command, and the Android library build script
-
-Its Android application ID is `com.episodeworks.mujocoquest`, so installing it on a Quest does not replace the welding app (`com.episodeworks.episodeweld`).
-
-The goal is a starting point for a standalone Quest VR app, with no PC connected, that runs MuJoCo physics in the headset. It is not limited to welding; it can be reused for other VR simulations, such as robot manipulation.
+MuJoCo's official release ships a Unity plug-in but no Android library. This starter supplies an Android ARM64 library, a macOS Editor library, and Quest APK build settings for MuJoCo 4.1.0. It also includes an opt-in [Quest input API](docs/QUEST_INPUT_API.md) for exercising HMD and controller inputs in the Editor without a headset.
 
 ### Status: what has actually been verified
 
 Verified:
 
-- This repo: the Android library build, and the export and 16 KB alignment checks on both the rebuilt and committed `libmujoco.so` (GitHub CI).
-- This repo: both GitHub CI jobs pass on `main`.
-- Source project episode-weld (PR #8): the Unity Editor EditMode and PlayMode tests passed, and a Quest APK was built.
+- Unity 6000.3.30f1 batchmode on macOS: EditMode **2 passed, 0 failed**; PlayMode **4 passed, 0 failed**. The Python sample also ran all four operations against a separate headless Editor.
+- The Quest ARM64 IL2CPP build succeeded: `Builds/mujoco-unity-quest.apk`, **42,146,698 bytes**. `unzip -l` listed `lib/arm64-v8a/libmujoco.so`. `MujocoQuest.QuestInput.Editor` was absent from player compilation and the APK's IL2CPP metadata.
+- Both GitHub PR jobs passed: **LFS, Unity metadata and package pins** and **MuJoCo 4.1.0 Android native ABI**.
 
-Not yet verified:
+Not verified:
 
-- This repo: the Unity tests and the APK build have not been run here.
-- A real Meta Quest: nobody has run it on a headset yet, so loading `libmujoco.so` on the device is unconfirmed.
+- Nobody has installed or run the app on a real Meta Quest. Loading `libmujoco.so` and receiving real controller input on the device are unconfirmed.
+- Physical keyboard input and the Editor GUI were not checked. The input API is Editor-only and does not run on the headset.
 
-A minimal Unity 6 + [MuJoCo](https://mujoco.readthedocs.io/en/4.1.0/unity.html) project that runs MuJoCo natively on Meta Quest (Android arm64), with no PC in the loop. It ships one sample scene, `Assets/Scenes/MujocoSmoke.unity`: a MuJoCo ground plane and a free-joint box dropped from 0.5 m. Use it as the starting point for Quest projects that need MuJoCo physics inside Unity.
-
-The MuJoCo pieces come from episode-weld `main` at `a75bbaffb07413ef95b31c74496d67cae19abff7` (PR #8). No welding code is included.
+The Unity 6 project pairs the official [MuJoCo Unity plug-in](https://mujoco.readthedocs.io/en/4.1.0/unity.html) with the bundled native libraries. Its only scene, `Assets/Scenes/MujocoSmoke.unity`, drops a free-joint box 0.5 m onto a MuJoCo ground plane. The Android library is packaged for Quest; on-device execution is unconfirmed.
 
 ## What's inside
 
@@ -44,11 +31,14 @@ The MuJoCo pieces come from episode-weld `main` at `a75bbaffb07413ef95b31c74496d
 | `Assets/MujocoQuest/Runtime/MujocoSmoke.cs` | Logs `[MuJoCo] version=... abi=... platform=...` at start and `[MuJoCo] box_z=... steps=...` after about 1 s of sim |
 | `Assets/MujocoQuest/Editor/BuildAndroid.cs` | Menu and batchmode methods to recreate the sample scene and build the Quest APK |
 | `Assets/MujocoQuest/Editor/QuestProjectSettings.cs` | Applies Quest player settings: IL2CPP, ARM64 only, Vulkan, min API 32, OpenXR + Meta Quest feature group |
-| `Assets/MujocoQuest/Tests/` | EditMode test (native `mj_version` is 4.1.0) and PlayMode test (box falls and settles on the ground) |
+| `Assets/MujocoQuest/Editor/QuestInput/` | Opt-in Editor API and virtual input rig for the HMD and both controllers |
+| `Assets/MujocoQuest/Tests/` | MuJoCo version and falling-box checks, socket input and XRI tests, and player assembly exclusion |
 | `scripts/build_mujoco_android.sh` | Builds `libmujoco.so` from MuJoCo 4.1.0 source with NDK r27c |
 | `scripts/check_mujoco_android.py` | Checks a `.so` for the plug-in's P/Invoke symbols and 16 KB LOAD alignment |
 | `scripts/check_repository.py` | Static checks: Git LFS objects, Unity `.meta` files, package pins |
 | `scripts/run_unity_checks.py` | Runs the EditMode and PlayMode tests in batchmode |
+| `scripts/quest_input_client.py` | Sends one local input API request |
+| `docs/QUEST_INPUT_API.md` | Input fields, supported controls, and sample requests |
 | `docs/MUJOCO.md` | Details on the plug-in wiring, native binaries, checksums and APK inspection |
 
 Unity version: 6000.3.30f1. Render pipeline: Built-in. Android application ID: `com.episodeworks.mujocoquest`.
@@ -79,6 +69,19 @@ python3 -B scripts/run_unity_checks.py --unity "$UNITY" --output /tmp/mujoco-uni
 ```
 
 Or use **Window > General > Test Runner** in the Editor.
+
+## Run the Quest input API in batchmode
+
+From the project root, with no other Editor using this checkout:
+
+```sh
+UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
+"$UNITY" -batchmode -nographics -projectPath "$PWD" \
+  -executeMethod MujocoQuest.QuestInput.LocalQuestInput.StartBatch \
+  -logFile /tmp/mujoco-quest-input.log
+```
+
+Do not pass `-quit`. Read the discovery path from the log and use the [sample client](docs/QUEST_INPUT_API.md#sample-client) to send input or shut down the Editor.
 
 ## Rebuild libmujoco.so (Android arm64)
 

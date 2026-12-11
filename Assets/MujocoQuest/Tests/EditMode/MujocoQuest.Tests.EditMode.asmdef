@@ -3,6 +3,7 @@
     "rootNamespace": "MujocoQuest.Tests",
     "references": [
         "MujocoQuest.Runtime",
+        "MujocoQuest.QuestInput.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
