@@ -39,6 +39,7 @@ namespace MujocoQuest.QuestInput
             switch (op)
             {
                 case "set_input": Object(request, "version", "op", "input"); break;
+                case "advance": Object(request, "version", "op", "steps"); break;
                 case "observe":
                 case "describe":
                 case "disable": Object(request, "version", "op"); break;
@@ -53,9 +54,11 @@ namespace MujocoQuest.QuestInput
             quest.Queue(ParsePose(input["hmd"]), ParseHand(input["left"], true), ParseHand(input["right"], false));
         }
 
+        public static int AdvanceSteps(JObject request) => Integer(request["steps"], 1, MujocoSmoke.MaxManualSteps);
 
         public static JObject Describe() => new()
         {
+            ["maxSteps"] = MujocoSmoke.MaxManualSteps,
             ["maxLineBytes"] = LocalInputTransport.MaxLineBytes,
             ["positionLimitMeters"] = PositionLimit,
             ["trackingBits"] = new JObject { ["position"] = 1, ["rotation"] = 2 },
@@ -63,12 +66,23 @@ namespace MujocoQuest.QuestInput
             ["rightButtons"] = new JArray(SupportedButtons(false).Select(button => Name(button, false))),
         };
 
-        public static JObject Observe(QuestSmokeRig rig) => new()
+        public static JObject Observe(MujocoSmoke smoke, QuestSmokeRig rig)
         {
-            ["hmd"] = ObserveEndpoint(rig.Head),
-            ["left"] = ObserveHand(rig.Left, true),
-            ["right"] = ObserveHand(rig.Right, false),
-        };
+            var native = smoke.ObserveNative();
+            return new JObject
+            {
+                ["hmd"] = ObserveEndpoint(rig.Head),
+                ["left"] = ObserveHand(rig.Left, true),
+                ["right"] = ObserveHand(rig.Right, false),
+                ["native"] = new JObject
+                {
+                    ["seconds"] = native.seconds,
+                    ["stepSeconds"] = native.stepSeconds,
+                    ["steps"] = smoke.Steps,
+                    ["bodies"] = new JObject { ["Box"] = PoseJson(native.box.position, native.box.rotation) },
+                },
+            };
+        }
 
         static JObject ObserveEndpoint(Endpoint endpoint)
         {

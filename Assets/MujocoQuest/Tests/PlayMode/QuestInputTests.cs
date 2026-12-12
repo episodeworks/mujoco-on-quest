@@ -212,6 +212,71 @@ namespace MujocoQuest.Tests
         }
 
         [UnityTest]
+        public IEnumerator SocketAdvancesExactlyTheRequestedNativeSteps()
+        {
+            yield return Load();
+            var smoke = scene.GetRootGameObjects().Select(root => root.GetComponent<MujocoSmoke>()).Single(value => value != null);
+            yield return WaitUntil(() => smoke.Steps > 0, "automatic stepping before enable");
+            int initialSteps = smoke.Steps;
+            double initialSeconds = smoke.SimulatedSeconds;
+
+            Enable();
+            var client = new Client();
+            var describe = client.Exchange("describe");
+            yield return Await(describe);
+            Assert.That((int)Result(describe)["maxSteps"], Is.EqualTo(64));
+            var start = client.Exchange("observe");
+            yield return Await(start);
+            var before = Result(start)["native"];
+            Assert.That((int)before["steps"], Is.EqualTo(initialSteps));
+            Assert.That((double)before["seconds"], Is.EqualTo(initialSeconds));
+            Assert.That((double)before["stepSeconds"], Is.GreaterThan(0));
+
+            for (int i = 0; i < 4; i++)
+                yield return new WaitForFixedUpdate();
+            var set = client.Exchange("set_input", new JObject { ["input"] = Payload(Script()[0]) });
+            yield return Await(set);
+            Assert.That(JToken.DeepEquals(Result(set)["native"], before), Is.True, "FixedUpdate and set_input must not step.");
+
+            const int count = 17;
+            var advance = client.Exchange("advance", new JObject { ["steps"] = count });
+            yield return Await(advance);
+            var after = Result(advance)["native"];
+            double expected = (double)before["seconds"] + count * (double)before["stepSeconds"];
+            Assert.That((int)after["steps"], Is.EqualTo(initialSteps + count));
+            Assert.That((double)after["seconds"], Is.EqualTo(expected).Within(1e-12));
+            var beforeBox = ReadPose(before["bodies"]["Box"]);
+            var afterBox = ReadPose(after["bodies"]["Box"]);
+            Assert.That(afterBox.position.y, Is.GreaterThan(0.07f));
+            Assert.That(afterBox.position.y, Is.LessThan(beforeBox.position.y));
+            AssertPose(afterBox, new Pose(Vector3.up * afterBox.position.y, Quaternion.identity));
+
+            var invalid = new[]
+            {
+                new JObject { ["steps"] = 0 },
+                new JObject { ["steps"] = 65 },
+                new JObject(),
+                new JObject { ["steps"] = 1.0 },
+                new JObject { ["steps"] = 1, ["seconds"] = 0.02 },
+            };
+            foreach (var fields in invalid)
+            {
+                var rejected = client.Exchange("advance", fields);
+                yield return Await(rejected);
+                AssertError(rejected, "invalid_request");
+                var observation = client.Exchange("observe");
+                yield return Await(observation);
+                Assert.That(JToken.DeepEquals(Result(observation)["native"], after), Is.True, $"Native state after rejecting {fields}");
+            }
+
+            var disable = client.Exchange("disable");
+            yield return Await(disable);
+            Assert.That((bool)Result(disable)["disabled"], Is.True);
+            yield return WaitUntil(() => smoke.Steps > (int)after["steps"], "automatic stepping after disable");
+            Assert.That(smoke.SimulatedSeconds, Is.GreaterThan(expected));
+        }
+
+        [UnityTest]
         public IEnumerator MalformedAndUnsupportedRequestsLeaveTheSocketUsable()
         {
             yield return Load();

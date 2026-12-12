@@ -41,16 +41,24 @@ namespace MujocoQuest.QuestInput
         }
 
         [MenuItem("MuJoCo Quest/Local Quest Input/Enable in Playing Smoke Scene")]
-        public static void Enable() => Enable(false);
+        public static void Enable() => Enable(FindSmoke(), false);
 
-        static void Enable(bool ownsBatchEditor)
+        static MujocoSmoke FindSmoke()
+        {
+            var scene = SceneManager.GetSceneByPath(MujocoSmoke.ScenePath);
+            if (!EditorApplication.isPlaying || !scene.isLoaded)
+                return null;
+            return scene.GetRootGameObjects().Select(root => root.GetComponent<MujocoSmoke>())
+                .FirstOrDefault(smoke => smoke != null && smoke.isActiveAndEnabled);
+        }
+
+        static void Enable(MujocoSmoke smoke, bool ownsBatchEditor)
         {
             if (current != null)
                 return;
-            var scene = SceneManager.GetSceneByPath(MujocoSmoke.ScenePath);
-            if (!EditorApplication.isPlaying || !scene.isLoaded)
+            if (smoke == null)
                 throw new InvalidOperationException("Play the MuJoCo smoke scene before enabling the Quest input server.");
-            current = new InputRun(scene, ownsBatchEditor);
+            current = new InputRun(smoke, ownsBatchEditor);
             Debug.Log($"[Quest Input] Discovery: {DiscoveryPath}");
         }
 
@@ -81,11 +89,12 @@ namespace MujocoQuest.QuestInput
 
         static void EnableWhenReady()
         {
-            if (EditorApplication.isPlaying && SceneManager.GetSceneByPath(MujocoSmoke.ScenePath).isLoaded)
+            var smoke = FindSmoke();
+            if (smoke != null && smoke.NativeReady)
             {
                 EditorApplication.update -= EnableWhenReady;
                 SessionState.EraseBool(BatchPending);
-                try { Enable(true); }
+                try { Enable(smoke, true); }
                 catch (Exception error)
                 {
                     Debug.LogError($"[Quest Input] Could not start the input server ({error.GetType().Name}).\n{error.StackTrace}");
@@ -95,7 +104,7 @@ namespace MujocoQuest.QuestInput
             else if (EditorApplication.timeSinceStartup > startupDeadline)
             {
                 SessionState.EraseBool(BatchPending);
-                Debug.LogError("[Quest Input] The smoke scene did not enter Play mode.");
+                Debug.LogError("[Quest Input] The smoke scene did not initialize MuJoCo in Play mode.");
                 EditorApplication.Exit(1);
             }
         }
@@ -114,6 +123,7 @@ namespace MujocoQuest.QuestInput
         sealed class InputRun : IDisposable
         {
             public QuestSmokeRig Rig { get; }
+            readonly MujocoSmoke smoke;
             readonly VirtualQuest quest;
             readonly Coroutine loop;
             readonly bool ownsBatchEditor;
@@ -122,14 +132,16 @@ namespace MujocoQuest.QuestInput
             LocalInputTransport.Call inFlight;
             bool disposed;
 
-            public InputRun(Scene scene, bool ownsBatchEditor)
+            public InputRun(MujocoSmoke smoke, bool ownsBatchEditor)
             {
+                this.smoke = smoke;
                 this.ownsBatchEditor = ownsBatchEditor;
-                Scene = scene;
-                Rig = new QuestSmokeRig(scene);
+                Scene = smoke.gameObject.scene;
+                Rig = new QuestSmokeRig(Scene);
                 try
                 {
                     quest = new VirtualQuest(Rig);
+                    smoke.SetManualClock(true);
                     Transport = new LocalInputTransport();
                     loop = Rig.Manager.StartCoroutine(Run());
                 }
@@ -151,6 +163,8 @@ namespace MujocoQuest.QuestInput
                         Disable();
                         yield break;
                     }
+                    if (!smoke.NativeReady)
+                        continue;
                     inFlight = Transport.Take();
                     if (inFlight == null)
                         continue;
@@ -162,6 +176,7 @@ namespace MujocoQuest.QuestInput
                         switch (op)
                         {
                             case "set_input": QuestInputProtocol.SetInput(inFlight.Request, quest); break;
+                            case "advance": smoke.AdvanceNative(QuestInputProtocol.AdvanceSteps(inFlight.Request)); break;
                         }
                     }
                     catch (ApiError error)
@@ -189,7 +204,7 @@ namespace MujocoQuest.QuestInput
                         {
                             "describe" => QuestInputProtocol.Describe(),
                             "disable" => new Newtonsoft.Json.Linq.JObject { ["disabled"] = true },
-                            _ => QuestInputProtocol.Observe(Rig),
+                            _ => QuestInputProtocol.Observe(smoke, Rig),
                         };
                         inFlight.Reply.TrySetResult(LocalInputTransport.Success(result));
                     }
@@ -221,6 +236,8 @@ namespace MujocoQuest.QuestInput
                 disposed = true;
                 if (Rig.Manager != null && loop != null)
                     Rig.Manager.StopCoroutine(loop);
+                if (smoke != null)
+                    smoke.SetManualClock(false);
                 inFlight?.Reply.TrySetResult(LocalInputTransport.Failure("canceled", "The input server was disabled."));
                 try { Transport?.Dispose(); }
                 finally
