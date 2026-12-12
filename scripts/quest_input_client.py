@@ -36,6 +36,7 @@ def main():
     commands = parser.add_subparsers(dest="op", required=True)
     for name in ("describe", "set_input", "observe", "disable"):
         commands.add_parser(name)
+    commands.add_parser("advance").add_argument("steps", type=int)
     args = parser.parse_args()
 
     try:
@@ -45,6 +46,8 @@ def main():
             if len(line) > MAX_LINE_BYTES:
                 raise ValueError("input is larger than 8192 bytes")
             fields["input"] = json.loads(line)
+        elif args.op == "advance":
+            fields["steps"] = args.steps
         discovery = json.loads(args.discovery.read_text(encoding="utf-8"))
         result = exchange(discovery, args.op, fields)
     except (KeyError, OSError, TypeError, ValueError):

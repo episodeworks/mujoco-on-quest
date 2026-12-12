@@ -1,6 +1,6 @@
 # Local Quest input API, version 1
 
-Use the Unity Editor to send repeatable input to the smoke scene without a headset. The API is off by default. Enabling it adds a temporary XRI rig with tracked targets for the HMD and both hands; the scene camera and MuJoCo stepping are unchanged.
+Use the Unity Editor to send input to the smoke scene and step MuJoCo without a headset. The API is off by default. Enabling it adds a temporary XRI rig with tracked targets for the HMD and both hands. It pauses automatic MuJoCo stepping without changing the scene camera.
 
 ## Start and stop
 
@@ -15,7 +15,7 @@ UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
   -logFile /tmp/mujoco-quest-input.log
 ```
 
-Omit `-quit`. Read the discovery path from the log after the scene enters Play mode. Use **MuJoCo Quest > Local Quest Input > Disable** or send `disable`. A socket `disable` also exits a headless Editor started with `StartBatch`. Leaving Play mode, unloading the scene, reloading assemblies, or quitting removes the listener, discovery directory, and virtual devices. A forced process kill can leave a stale discovery file.
+Omit `-quit`. Read the discovery path from the log after the scene enters Play mode. Use **MuJoCo Quest > Local Quest Input > Disable** or send `disable`. A socket `disable` also exits a headless Editor started with `StartBatch`. Disabling the API, leaving Play mode, unloading the scene, reloading assemblies, or quitting removes the listener, discovery directory, and virtual devices and releases the clock. Automatic stepping resumes if the scene is still running. A forced process kill can leave a stale discovery file.
 
 The listener binds only to `127.0.0.1` on an OS-assigned port. Do not forward it. Each enable publishes `version`, `port`, and a new random `token` in the OS temp directory. The directory uses mode `0700` on Unix and the account's temp directory permissions on Windows. Do not log or share the token. This does not isolate mutually untrusted processes running as the same OS user.
 
@@ -29,12 +29,15 @@ Every request needs `version: 1`, the discovery `token`, and `op`. Extra and mis
 
 | `op` | Extra request fields | Success `result` |
 | --- | --- | --- |
-| `describe` | None | `maxLineBytes`, `positionLimitMeters`, `trackingBits`, `leftButtons`, `rightButtons` |
+| `describe` | None | `maxSteps`, `maxLineBytes`, `positionLimitMeters`, `trackingBits`, `leftButtons`, `rightButtons` |
 | `set_input` | `input` | The same observation as `observe` after the next PlayerLoop update. `input` must be a full snapshot. |
-| `observe` | None | `hmd`, `left`, `right` |
+| `observe` | None | `hmd`, `left`, `right`, `native` |
+| `advance` | `steps`: integer 1–64 | The same observation as `observe`, after exactly that many native steps. |
 | `disable` | None | `{"disabled":true}` before cleanup |
 
 An `error` has `code` and `message`. Codes: `invalid_json`, `request_too_large`, `version`, `unauthorized`, `unknown_operation`, `invalid_request`, `unsupported_control`, `deadline`, `canceled`, `internal_error`, and `response_too_large`. Errors do not echo the request or token. A malformed line gets `invalid_json` when the server can write a reply. An interrupted connection may close without one.
+
+Missing, extra, or invalid `advance` fields return `invalid_request` without stepping. An internal failure during `advance` can leave partial progress. Use `observe` to check before retrying.
 
 ## Input and readback
 
@@ -67,7 +70,15 @@ These bindings come from the pinned Input System 1.20.2, XRI 3.7.0, and OpenXR 1
 | Face buttons | Left `x`, `y`, `xTouch`, `yTouch`; right `a`, `b`, `aTouch`, `bTouch` | Handed `/input/{x,y,a,b}/{click,touch}` |
 | Menu | `menu`, left only | `/input/menu/click`; the right system button is not exposed |
 
-The API does not expose grip touch, aim pose, menu touch, eye offsets, headset presence, haptics, hand joints, or pressure and proximity extensions. It does not inject keyboard input, emulate the Quest runtime, or expose native MuJoCo time, poses, or manual stepping.
+The API does not expose grip touch, aim pose, menu touch, eye offsets, headset presence, haptics, hand joints, or pressure and proximity extensions. It does not inject keyboard input or emulate the Quest runtime.
+
+## Native clock and Box pose
+
+Enabling the API takes over the smoke scene's MuJoCo clock at its current time. While the API is enabled, only `advance` steps MuJoCo. It returns the observation immediately after the requested steps without waiting for another frame. Neither `set_input` nor `observe` steps MuJoCo. Unity time, other physics, and XR input still update independently.
+
+`native.seconds` is `mjData.time`, `native.stepSeconds` is the model timestep, and `native.steps` counts completed steps since the scene loaded. To advance by a duration, compute a step count from `native.stepSeconds`.
+
+`native.bodies.Box` reports the most recently evaluated native Box pose. `position` uses Unity world axes and meters. `rotation` is a Unity world quaternion `[x,y,z,w]`. These are not tracking-local XR values. The smoke scene has no marker site.
 
 ## Sample client
 
@@ -83,5 +94,6 @@ python3 scripts/quest_input_client.py "$DISCOVERY" set_input <<'JSON'
           "trigger":0.75,"grip":0,"thumbstick":[0,0],"buttons":["a","aTouch"]}}
 JSON
 python3 scripts/quest_input_client.py "$DISCOVERY" observe
+python3 scripts/quest_input_client.py "$DISCOVERY" advance 17
 python3 scripts/quest_input_client.py "$DISCOVERY" disable
 ```

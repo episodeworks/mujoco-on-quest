@@ -2,6 +2,11 @@ using System;
 using System.Runtime.InteropServices;
 using Mujoco;
 using UnityEngine;
+#if UNITY_EDITOR
+using SmokeScene = MujocoQuest.MujocoSmokeClock;
+#else
+using SmokeScene = Mujoco.MjScene;
+#endif
 
 namespace MujocoQuest
 {
@@ -13,7 +18,7 @@ namespace MujocoQuest
         [SerializeField] GameObject geometry;
         [SerializeField] MjBody box;
         [SerializeField] MjFreeJoint freeJoint;
-        MjScene simulation;
+        SmokeScene simulation;
 
         public int Steps { get; private set; }
         public double SimulatedSeconds { get; private set; }
@@ -30,19 +35,19 @@ namespace MujocoQuest
 
         void Awake()
         {
-            simulation = gameObject.AddComponent<MjScene>();
+            simulation = gameObject.AddComponent<SmokeScene>();
             geometry.SetActive(true);
         }
 
         void OnEnable()
         {
-            simulation.postInitEvent += ReadState;
+            simulation.postInitEvent += ReadInitialState;
             simulation.postUpdateEvent += ReadStep;
         }
 
         void OnDisable()
         {
-            simulation.postInitEvent -= ReadState;
+            simulation.postInitEvent -= ReadInitialState;
             simulation.postUpdateEvent -= ReadStep;
         }
 
@@ -52,7 +57,15 @@ namespace MujocoQuest
             Debug.Log($"[MuJoCo] version={version} abi={IntPtr.Size * 8}-bit platform={Application.platform}");
         }
 
-        unsafe void ReadState(object sender, MjStepArgs state)
+        void ReadInitialState(object sender, MjStepArgs state)
+        {
+#if UNITY_EDITOR
+            PrepareInitialPose();
+#endif
+            ReadState(state);
+        }
+
+        unsafe void ReadState(MjStepArgs state)
         {
             SimulatedSeconds = state.data->time;
             BoxZ = state.data->xpos[3 * box.MujocoId + 2];
@@ -63,9 +76,37 @@ namespace MujocoQuest
         {
             bool beforeLogTime = SimulatedSeconds < 1;
             Steps++;
-            ReadState(sender, state);
+            ReadState(state);
             if (beforeLogTime && SimulatedSeconds >= 1)
                 Debug.Log(FormattableString.Invariant($"[MuJoCo] box_z={BoxZ:F6} steps={Steps}"));
         }
+
+#if UNITY_EDITOR
+        public const int MaxManualSteps = 64;
+        public unsafe bool NativeReady => isActiveAndEnabled && simulation != null && simulation.Data != null;
+
+        public void SetManualClock(bool manual)
+        {
+            simulation.IsManual = manual;
+            PrepareInitialPose();
+        }
+
+        unsafe void PrepareInitialPose()
+        {
+            if (simulation.IsManual && Steps == 0 && NativeReady)
+                MujocoLib.mj_kinematics(simulation.Model, simulation.Data);
+        }
+
+        public void AdvanceNative(int count) => simulation.Advance(count);
+
+        public unsafe (double seconds, double stepSeconds, Pose box) ObserveNative()
+        {
+            var data = simulation.Data;
+            int body = box.MujocoId;
+            return (data->time, simulation.Model->opt.timestep,
+                new Pose(MjEngineTool.UnityVector3(MjEngineTool.MjVector3AtEntry(data->xpos, body)),
+                    MjEngineTool.UnityQuaternion(MjEngineTool.MjQuaternionAtEntry(data->xquat, body))));
+        }
+#endif
     }
 }
