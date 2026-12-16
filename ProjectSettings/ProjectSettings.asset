@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: Episodeworks
-  productName: MuJoCo Unity Quest
+  productName: MuJoCo on Meta Quest
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.12156863, g: 0.12156863, b: 0.1254902, a: 1}
@@ -170,7 +170,7 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.episodeworks.mujocoquest
+    Android: com.episodeworks.mujocoonquest
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -704,14 +704,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: mujoco-unity-quest
+  metroPackageName: mujoco-on-quest
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: mujoco-unity-quest
+  metroApplicationDescription: mujoco-on-quest
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0

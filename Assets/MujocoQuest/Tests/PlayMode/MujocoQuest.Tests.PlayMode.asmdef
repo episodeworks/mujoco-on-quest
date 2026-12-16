@@ -3,16 +3,13 @@
     "rootNamespace": "MujocoQuest.Tests",
     "references": [
         "MujocoQuest.Runtime",
-        "MujocoQuest.QuestInput.Editor",
-        "Unity.InputSystem",
-        "Unity.XR.Interaction.Toolkit",
         "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll", "Newtonsoft.Json.dll"],
+    "precompiledReferences": ["nunit.framework.dll"],
     "autoReferenced": false,
     "defineConstraints": ["UNITY_INCLUDE_TESTS"],
     "noEngineReferences": false

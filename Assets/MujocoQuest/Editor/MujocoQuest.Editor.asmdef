@@ -4,13 +4,10 @@
     "references": [
         "MujocoQuest.Runtime",
         "Mujoco.Runtime",
-        "Unity.InputSystem",
-        "Unity.XR.CoreUtils",
         "Unity.XR.Management",
         "Unity.XR.Management.Editor",
         "Unity.XR.OpenXR",
-        "Unity.XR.OpenXR.Editor",
-        "Unity.XR.Interaction.Toolkit"
+        "Unity.XR.OpenXR.Editor"
     ],
     "includePlatforms": [
         "Editor"

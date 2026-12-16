@@ -8,6 +8,16 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+/.utmp/
+
+# AR Foundation regenerates these Editor simulation files on import and build.
+/Assets/XR/Loaders/SimulationLoader.asset*
+/Assets/XR/Resources.meta
+/Assets/XR/Resources/XRSimulationRuntimeSettings.asset*
+/Assets/XR/UserSimulationSettings.meta
+/Assets/XR/UserSimulationSettings/
+/Assets/XR/Temp.meta
+/Assets/XR/Temp/
 
 # IDE and OS files
 .vs/

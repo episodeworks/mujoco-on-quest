@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using Mujoco;
 using UnityEditor;
-using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -17,7 +16,7 @@ namespace MujocoQuest.EditorTools
 {
     public static class BuildAndroid
     {
-        public const string ApkPath = "Builds/mujoco-unity-quest.apk";
+        public const string ApkPath = "Builds/mujoco-on-quest.apk";
         const string MacPlugin = "Assets/Plugins/macOS/mujoco.dylib";
         const string AndroidPlugin = "Assets/Plugins/Android/arm64-v8a/libmujoco.so";
 
@@ -76,10 +75,6 @@ namespace MujocoQuest.EditorTools
                 throw new InvalidOperationException("Select Android or pass -buildTarget Android.");
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MujocoSmoke.ScenePath) == null)
                 throw new InvalidOperationException("Run MuJoCo Quest/Create MuJoCo Smoke Scene first.");
-            if (!AndroidExternalToolsSettings.sdkRootPath.Contains("/PlaybackEngines/AndroidPlayer/SDK") ||
-                !AndroidExternalToolsSettings.ndkRootPath.Contains("/PlaybackEngines/AndroidPlayer/NDK") ||
-                !AndroidExternalToolsSettings.jdkRootPath.Contains("/PlaybackEngines/AndroidPlayer/OpenJDK"))
-                throw new InvalidOperationException("Use the Unity-installed Android SDK, NDK and OpenJDK.");
 
             var target = NamedBuildTarget.Android;
             if (PlayerSettings.GetScriptingBackend(target) != ScriptingImplementation.IL2CPP ||
