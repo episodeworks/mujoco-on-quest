@@ -704,14 +704,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: mujoco-unity-quest
+  metroPackageName: mujoco-on-quest
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: mujoco-unity-quest
+  metroApplicationDescription: mujoco-on-quest
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0

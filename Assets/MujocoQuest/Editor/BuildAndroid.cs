@@ -16,7 +16,7 @@ namespace MujocoQuest.EditorTools
 {
     public static class BuildAndroid
     {
-        public const string ApkPath = "Builds/mujoco-unity-quest.apk";
+        public const string ApkPath = "Builds/mujoco-on-quest.apk";
         const string MacPlugin = "Assets/Plugins/macOS/mujoco.dylib";
         const string AndroidPlugin = "Assets/Plugins/Android/arm64-v8a/libmujoco.so";
 

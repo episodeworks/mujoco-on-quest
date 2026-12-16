@@ -46,7 +46,7 @@ UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
   -executeMethod MujocoQuest.EditorTools.BuildAndroid.BuildSmokeApk -logFile /tmp/mujoco-on-quest-apk.log
 ```
 
-The APK is written to `Builds/mujoco-unity-quest.apk`.
+The APK is written to `Builds/mujoco-on-quest.apk`.
 
 ## Install on the Quest
 
@@ -54,7 +54,7 @@ Connect the Quest over USB and accept the USB debugging prompt.
 
 ```sh
 ADB=/Applications/Unity/Hub/Editor/6000.3.30f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb
-"$ADB" install -r Builds/mujoco-unity-quest.apk
+"$ADB" install -r Builds/mujoco-on-quest.apk
 "$ADB" shell monkey -p com.episodeworks.mujocoonquest -c android.intent.category.LAUNCHER 1
 "$ADB" logcat -d -s Unity | grep -F '[MuJoCo]'
 ```
