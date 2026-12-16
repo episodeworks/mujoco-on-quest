@@ -1,7 +1,0 @@
-{
-    "name": "MujocoQuest.QuestInput.Editor",
-    "rootNamespace": "MujocoQuest.QuestInput",
-    "references": ["MujocoQuest.Runtime", "Unity.InputSystem", "Unity.XR.Interaction.Toolkit"],
-    "includePlatforms": ["Editor"],
-    "allowUnsafeCode": false
-}

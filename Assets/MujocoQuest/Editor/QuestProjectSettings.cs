@@ -19,8 +19,6 @@ namespace MujocoQuest.EditorTools
     /// </summary>
     public static class QuestProjectSettings
     {
-        public const string ApplicationId = "com.episodeworks.mujocoquest";
-
         const AndroidSdkVersions MinSdk = (AndroidSdkVersions)32;
         const AndroidSdkVersions TargetSdk = (AndroidSdkVersions)34;
 
@@ -55,9 +53,6 @@ namespace MujocoQuest.EditorTools
         static void ApplyAndroidPlayerSettings()
         {
             var android = NamedBuildTarget.Android;
-            PlayerSettings.companyName = "Episodeworks";
-            PlayerSettings.productName = "MuJoCo Unity Quest";
-            PlayerSettings.SetApplicationIdentifier(android, ApplicationId);
             PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = MinSdk;

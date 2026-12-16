@@ -1,140 +1,92 @@
-# mujoco-unity-quest
+# MuJoCo on Meta Quest
 
-## What this repo is for
+Unity draws a box falling onto a plane. MuJoCo 4.1.0 runs the physics and reports the height of the box's center in meters.
 
-This Unity project is a starting point for running MuJoCo on Meta Quest. It includes MuJoCo 4.1.0 libraries for Android ARM64 and macOS, the official [Unity plug-in](https://mujoco.readthedocs.io/en/4.1.0/unity.html) pinned to the same version, and settings for building a Quest APK.
+**Status:** We built the Android ARM64 APK with Unity 6000.3.30f1 and ran the scene in Play Mode on macOS. We haven't tested the APK on a Quest headset yet.
 
-The sample scene drops a box onto a ground plane. In the Editor, you can turn on the [Quest input API](docs/QUEST_INPUT_API.md) to send HMD and controller input and step MuJoCo without a headset.
+## Why this repo exists
 
-### Status: what has actually been verified
+We didn't know how to run MuJoCo on Quest. Then we found [RoboJackVR: Turning Robot Tasks into VR Games for Scalable Demonstration Collection](https://arxiv.org/abs/2611.33731) by Ben Ma (CosmicFlow Technology) and Jixuan Cai, [arXiv:2611.33731v1, 25 Nov 2026](https://arxiv.org/html/2611.33731v1).
 
-Verified:
+RoboJackVR connects Unity to native Android ARM64 libraries. We built MuJoCo 4.1.0 for Android ARM64 [from source](scripts/build_mujoco_android.sh) and connected it to Unity with the official `org.mujoco` 4.1.0 plug-in.
 
-- Unity 6000.3.30f1 batchmode on macOS: EditMode **2 passed, 0 failed**; PlayMode **5 passed, 0 failed**. The Python client ran all five operations against a separate headless Editor.
-- The Quest ARM64 IL2CPP build succeeded: `Builds/mujoco-unity-quest.apk`, **42,146,366 bytes**. `unzip -l` listed `lib/arm64-v8a/libmujoco.so`. `MujocoQuest.QuestInput.Editor` was absent from player compilation and the APK's IL2CPP metadata.
+## Why it matters
 
-Not verified:
+The [Unity plug-in instructions](https://mujoco.readthedocs.io/en/stable/unity.html) cover native libraries for macOS, Linux and Windows. They don't list Android. In a [2024 discussion about Android support](https://github.com/google-deepmind/mujoco/discussions/1638), one participant reported compiling MuJoCo for Android and running it natively in a Unity app on Quest 2.
 
-- Nobody has installed or run the app on a real Meta Quest. Loading `libmujoco.so` and receiving real controller input on the device are unconfirmed.
-- Physical keyboard input and the Editor GUI were not checked. The input API is Editor-only and does not run on the headset.
+In [RoboJackVR](https://arxiv.org/abs/2611.33731), the Quest runs MuJoCo and records robot demonstrations locally. Collection needs no external PC or simulation server.
 
-## What's inside
+## Run on a Mac
 
-| Path | Contents |
-| --- | --- |
-| `Packages/manifest.json` | Official MuJoCo Unity plug-in `org.mujoco`, pinned to git tag `4.1.0`; OpenXR 1.19.0, Meta OpenXR 2.7.0, XR Interaction Toolkit 3.7.0, Input System 1.20.2 |
-| `Assets/Plugins/macOS/mujoco.dylib` | MuJoCo 4.1.0 native library for the macOS Editor and standalone player (Git LFS) |
-| `Assets/Plugins/Android/arm64-v8a/libmujoco.so` | MuJoCo 4.1.0 native library for Quest, arm64-v8a, 16 KB page aligned (Git LFS) |
-| `Assets/StreamingAssets/MuJoCo/` | MuJoCo Apache-2.0 license, MuJoCo third-party notices, Android NDK r27c notices |
-| `Assets/Scenes/MujocoSmoke.unity` | Falling-box sample scene (the only scene in Build Settings) |
-| `Assets/MujocoQuest/Runtime/MujocoSmoke.cs` | Logs `[MuJoCo] version=... abi=... platform=...` at start and `[MuJoCo] box_z=... steps=...` after about 1 s of sim |
-| `Assets/MujocoQuest/Editor/BuildAndroid.cs` | Menu and batchmode methods to recreate the sample scene and build the Quest APK |
-| `Assets/MujocoQuest/Editor/QuestProjectSettings.cs` | Applies Quest player settings: IL2CPP, ARM64 only, Vulkan, min API 32, OpenXR + Meta Quest feature group |
-| `Assets/MujocoQuest/Editor/QuestInput/` | Opt-in Editor API for virtual HMD and controller input, native stepping, and Box pose readback |
-| `Assets/MujocoQuest/Tests/` | MuJoCo version and falling-box checks, socket input and stepping tests, XRI tests, and player assembly exclusion |
-| `scripts/build_mujoco_android.sh` | Builds `libmujoco.so` from MuJoCo 4.1.0 source with NDK r27c |
-| `scripts/check_mujoco_android.py` | Checks a `.so` for the plug-in's P/Invoke symbols and 16 KB LOAD alignment |
-| `scripts/check_repository.py` | Static checks: Git LFS objects, Unity `.meta` files, package pins |
-| `scripts/run_unity_checks.py` | Runs the EditMode and PlayMode tests in batchmode |
-| `scripts/quest_input_client.py` | Sends `describe`, `set_input`, `observe`, `advance`, or `disable` to the local API |
-| `docs/QUEST_INPUT_API.md` | Input fields, supported controls, native clock and poses, and sample requests |
-| `docs/MUJOCO.md` | Details on the plug-in wiring, native binaries, checksums and APK inspection |
-
-Unity version: 6000.3.30f1. Render pipeline: Built-in. Android application ID: `com.episodeworks.mujocoquest`.
-
-## Open in the Editor
+Install Git LFS. In Unity Hub, install Unity **6000.3.30f1** with Android Build Support, including the SDK, NDK and OpenJDK. The bundled Editor library supports macOS only.
 
 ```sh
+git lfs install
 git clone https://github.com/episodeworks/mujoco-unity-quest.git
 cd mujoco-unity-quest
-git lfs install
 git lfs pull
 ```
 
-Then in Unity Hub choose **Add > Add project from disk**, pick the folder, and open it with Unity 6000.3.30f1. Open `Assets/Scenes/MujocoSmoke.unity` and press Play. The Console should show:
+In Unity Hub, add the cloned folder and open it. Let Unity fetch the packages. Open `Assets/Scenes/MujocoSmoke.unity` and press **Play**. Look in the Console for lines like these:
 
 ```text
 [MuJoCo] version=4.1.0 abi=64-bit platform=OSXEditor
-[MuJoCo] box_z=0.1... steps=...
+[MuJoCo] box_z=0.099633 steps=51
 ```
 
-If the macOS library is blocked by Gatekeeper, clear the quarantine flag on the copy only: `xattr -d com.apple.quarantine Assets/Plugins/macOS/mujoco.dylib`.
+The box starts at 0.5 m. After one simulated second, `box_z` should be close to 0.1 m. MuJoCo's Z axis corresponds to Unity's Y axis.
 
-## Run the tests
+## Build and install
 
-```sh
-UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
-python3 -B scripts/run_unity_checks.py --unity "$UNITY" --output /tmp/mujoco-unity-quest-checks
-```
+In **File > Build Profiles**, switch to Android. Choose **MuJoCo Quest > Build MuJoCo Smoke APK**. The scene is already in the project. **Create MuJoCo Smoke Scene** overwrites it.
 
-Or use **Window > General > Test Runner** in the Editor.
-
-## Run the Quest input API in batchmode
-
-From the project root, with no other Editor using this checkout:
+Alternatively, close the project in Unity and run this from the repo root. Adjust `ROOT` for a custom macOS installation.
 
 ```sh
-UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
-"$UNITY" -batchmode -nographics -projectPath "$PWD" \
-  -executeMethod MujocoQuest.QuestInput.LocalQuestInput.StartBatch \
-  -logFile /tmp/mujoco-quest-input.log
-```
-
-Do not pass `-quit`. Read the discovery path from the log and use the [sample client](docs/QUEST_INPUT_API.md#sample-client) to send input or shut down the Editor.
-
-## Rebuild libmujoco.so (Android arm64)
-
-Needs the NDK that comes with Unity's Android Build Support (NDK r27c, 27.2.12479018). CMake and Ninja are installed into a temporary venv.
-
-```sh
-UNITY_ROOT=/Applications/Unity/Hub/Editor/6000.3.30f1
-NDK="$UNITY_ROOT/PlaybackEngines/AndroidPlayer/NDK"
-NDK_TOOLS="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin"
-WORK=$(mktemp -d)
-python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/pip" install cmake==4.2.3 ninja==1.13.0
-PATH="$WORK/venv/bin:$PATH" scripts/build_mujoco_android.sh "$NDK" "$WORK/src" "$WORK/build"
-python3 -B scripts/check_mujoco_android.py \
-  --tools "$NDK_TOOLS" --bindings "$WORK/src/unity/Runtime/Bindings/MjBindings.cs" \
-  "$WORK/build/lib/libmujoco.so" Assets/Plugins/Android/arm64-v8a/libmujoco.so
-```
-
-To replace the committed library, copy `$WORK/build/lib/libmujoco.so` to `Assets/Plugins/Android/arm64-v8a/libmujoco.so`. Keep the plug-in tag and the library version the same (both 4.1.0).
-
-## Build the Quest APK
-
-```sh
-UNITY=/Applications/Unity/Hub/Editor/6000.3.30f1/Unity.app/Contents/MacOS/Unity
+ROOT=/Applications/Unity/Hub/Editor/6000.3.30f1
+UNITY="$ROOT/Unity.app/Contents/MacOS/Unity"
 "$UNITY" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -quit \
-  -executeMethod MujocoQuest.EditorTools.BuildAndroid.BuildSmokeApk -logFile /tmp/mujoco-unity-quest-apk.log
+  -executeMethod MujocoQuest.EditorTools.BuildAndroid.BuildSmokeApk \
+  -logFile /tmp/mujoco-unity-quest-apk.log
 ```
 
-Output: `Builds/mujoco-unity-quest.apk` (gitignored). In the Editor the same thing is under **MuJoCo Quest > Build MuJoCo Smoke APK**.
-
-## Install on the Quest and check logs
-
-`adb` is not on PATH; use the one inside Unity's Android SDK folder. On the Quest, turn on Developer Mode, connect it by USB, and accept the USB debugging prompt in the headset.
+Enable Developer Mode on the Quest, connect it over USB and accept the USB debugging prompt. Use `adb` from Unity's Android SDK:
 
 ```sh
-ADB=/Applications/Unity/Hub/Editor/6000.3.30f1/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb
+ROOT=/Applications/Unity/Hub/Editor/6000.3.30f1
+ADB="$ROOT/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb"
 "$ADB" devices
 "$ADB" install -r Builds/mujoco-unity-quest.apk
-"$ADB" logcat -s Unity | grep '\[MuJoCo\]'
+"$ADB" logcat -T 1 -s Unity | grep -F '[MuJoCo]'
 ```
 
-Launch the app in the headset. Expect a startup line with `version=4.1.0`, `abi=64-bit` and `platform=Android`, then `box_z` near `0.1` after about one simulated second. This headset check has not been run yet.
+Launch the app in the headset while logcat runs. Expect `version=4.1.0 abi=64-bit platform=Android`, then `box_z` near 0.1.
 
-## CI
+## Make it yours
 
-On GitHub, two jobs run on pull requests and pushes to `main`:
+In **Edit > Project Settings > Player**, change **Company Name** and **Product Name**. Under **Android > Other Settings > Identification**, override **Package Name** and replace `com.episodeworks.mujocoquest` with your own ID. Neither `QuestProjectSettings.cs` nor `BuildAndroid.cs` overrides these values. The APK filename stays the same.
 
-- **LFS, Unity metadata and package pins** (`scripts/check_repository.py`)
-- **MuJoCo 4.1.0 Android native ABI**: rebuilds `libmujoco.so` with NDK r27c and checks the rebuilt and committed libraries for the plug-in's symbols and 16 KB alignment
+### Use your own MJCF
 
-Unity tests are not run on GitHub because they need a licensed Unity Editor. Run them on a Mac with the command above.
+The APK uses the saved scene, not a runtime XML file. `MujocoSmoke.cs` activates `Geometry` and `MjScene` compiles the Unity components into a native model.
+
+1. Put your XML in `Models/` at the repo root. Keep meshes and other files at the relative paths your XML uses.
+2. Open `MujocoSmoke.unity` outside Play mode. Choose **Assets > Import MuJoCo Scene** and select the XML. The importer writes generated assets under `Assets/Local/MjImports/`.
+3. For a model with a free joint, replace the children of the inactive `MuJoCo Smoke > Geometry` with the imported hierarchy. On **MuJoCo Smoke**, assign **Box** to the imported `MjBody` and **Free Joint** to its `MjFreeJoint`. Save and press Play. `box_z` now reports that body's height.
+
+For a model without a free joint, leave the imported hierarchy active and remove the original **MuJoCo Smoke** object and its children. The plug-in runs the model without the box-specific logger or its two messages. Save at the same scene path before rebuilding. The included Play Mode test expects the original box.
+
+## Rebuild the Android library (optional)
+
+The APK uses the bundled ARM64 library. To build a separate copy with CMake, Ninja and NDK r27c on macOS or Linux x86-64, set `NDK` to the NDK directory and run:
+
+```sh
+WORK=$(mktemp -d)
+scripts/build_mujoco_android.sh "$NDK" "$WORK/src" "$WORK/build"
+```
+
+The script checks out MuJoCo 4.1.0 and writes `$WORK/build/lib/libmujoco.so`.
 
 ## Licenses
 
-- MuJoCo and its Unity plug-in are licensed under the Apache License 2.0.
-- The bundled `mujoco.dylib` and `libmujoco.so` are MuJoCo 4.1.0 binaries. Their Apache-2.0 license and third-party notices are in `Assets/StreamingAssets/MuJoCo/LICENSE.txt` and `Assets/StreamingAssets/MuJoCo/THIRD_PARTY_NOTICES.txt`. The Android NDK r27c notices for the Android build are in `ANDROID_NDK_NOTICE.txt` and `ANDROID_NDK_NOTICE.toolchain.txt` in the same folder. Keep these files with any redistribution, including APKs.
-- This repository has no separate license file for its own template code.
+The repository's own code uses the [MIT License](LICENSE). The bundled MuJoCo binaries (`mujoco.dylib` and `libmujoco.so`) and the MuJoCo Unity plug-in remain under Apache-2.0. Keep the license, third-party notices and Android NDK notices in [Assets/StreamingAssets/MuJoCo/](Assets/StreamingAssets/MuJoCo/) with redistributions.
